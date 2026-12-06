@@ -10,58 +10,88 @@ struct FilterBar: View {
   @State private var searchText = ""
 
   var body: some View {
-    HStack(spacing: KitMetrics.gutter) {
-      if browser.engine.supportsSearch {
-        KitSearchField(
-          text: $searchText, prompt: "Search \(browser.ref.name)", scope: scope, scopes: scopes,
-          status: searchStatus, count: searchCount.map { "\($0)" }
-        )
-        .frame(minWidth: 180, maxWidth: 300)
-        .onSubmit { commitSearch() }
-        .onChange(of: searchText) { _, text in
-          // Searching starts after a short pause.
-          Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            if text == searchText, text != browser.request.search { commitSearch() }
+    Group {
+      if sizeClass == .compact {
+        // A phone's bar is two rows: the search alone across the first, so its scope, prompt, text, count and live
+        // icon all fit (sharing a row with the filters, sort and fields it got under 50pt and its content spilled
+        // out past the screen's leading edge), and the filters, sort and fields under it.
+        VStack(spacing: KitMetrics.gutter) {
+          if browser.engine.supportsSearch {
+            search.frame(maxWidth: .infinity)
+          }
+          HStack(spacing: KitMetrics.gutter) {
+            filters
+            menus
           }
         }
-      }
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 6) {
-          ForEach(browser.request.filters) { filter in
-            FilterToken(filter.summary(category: browser.category(of: filter.field))) {
-              Task { await browser.removeFilter(filter.id) }
-            }
+      } else {
+        HStack(spacing: KitMetrics.gutter) {
+          if browser.engine.supportsSearch {
+            // Offered its width before the filters' scroll view, which takes all it is given.
+            search.frame(minWidth: 180, maxWidth: 300).layoutPriority(1)
           }
-          Button {
-            addingFilter = true
-          } label: {
-            // A phone keeps the width for the search field.
-            Label("Add Filter", systemImage: "plus")
-              .labelStyle(AdaptiveLabelStyle(iconOnly: sizeClass == .compact))
-          }
-          .buttonStyle(.kit)
-          .kitPopover(isPresented: $addingFilter) {
-            AddFilterView(browser: browser) { filter in
-              addingFilter = false
-              Task { await browser.addFilter(filter) }
-            }
-          }
-          .disabled(browser.fields.isEmpty)
+          filters
+          Spacer(minLength: 4)
+          menus
         }
-        .padding(.vertical, 2)
-      }
-      Spacer(minLength: 4)
-      if browser.engine.family != .wideColumn && browser.engine != .redis {
-        SortMenu(browser: browser, iconOnly: sizeClass == .compact)
-      }
-      if browser.engine != .redis {
-        FieldsMenu(browser: browser, iconOnly: sizeClass == .compact)
       }
     }
     .padding(.horizontal, KitMetrics.gutter)
     .padding(.vertical, 6)
     .onAppear { searchText = browser.request.search }
+  }
+
+  private var search: some View {
+    KitSearchField(
+      text: $searchText, prompt: "Search \(browser.ref.name)", scope: scope, scopes: scopes,
+      status: searchStatus, count: searchCount.map { "\($0)" }
+    )
+    .onSubmit { commitSearch() }
+    .onChange(of: searchText) { _, text in
+      // Searching starts after a short pause.
+      Task {
+        try? await Task.sleep(for: .milliseconds(450))
+        if text == searchText, text != browser.request.search { commitSearch() }
+      }
+    }
+  }
+
+  /// The filter chips and Add Filter, scrolling sideways when they don't fit.
+  private var filters: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: 6) {
+        ForEach(browser.request.filters) { filter in
+          FilterToken(filter.summary(category: browser.category(of: filter.field))) {
+            Task { await browser.removeFilter(filter.id) }
+          }
+        }
+        Button {
+          addingFilter = true
+        } label: {
+          // A phone's row has room for the title only while there are no chips.
+          Label("Add Filter", systemImage: "plus")
+            .labelStyle(AdaptiveLabelStyle(iconOnly: sizeClass == .compact && !browser.request.filters.isEmpty))
+        }
+        .buttonStyle(.kit)
+        .kitPopover(isPresented: $addingFilter) {
+          AddFilterView(browser: browser) { filter in
+            addingFilter = false
+            Task { await browser.addFilter(filter) }
+          }
+        }
+        .disabled(browser.fields.isEmpty)
+      }
+      .padding(.vertical, 2)
+    }
+  }
+
+  @ViewBuilder private var menus: some View {
+    if browser.engine.family != .wideColumn && browser.engine != .redis {
+      SortMenu(browser: browser, iconOnly: sizeClass == .compact)
+    }
+    if browser.engine != .redis {
+      FieldsMenu(browser: browser, iconOnly: sizeClass == .compact)
+    }
   }
 
   private var scopes: [SearchScope] {
