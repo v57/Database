@@ -339,6 +339,8 @@ public final class DatabaseModel {
     liveConnections[id] = nil
     liveChanges += 1
     await connection.close()
+    // Its row may still hold this closed connection: open, it read "Connecting…" while nothing was connecting.
+    connection.expanded.remove(LiveConnection.rootID)
     onDisconnect?(id)
   }
 
