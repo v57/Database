@@ -13,14 +13,19 @@ struct RecordInspector: View {
   @State private var errors: [String: String] = [:]
   @State private var relations: [Relation] = []
   @State private var relatedCounts: [String: Int] = [:]
+  @Environment(\.kitIdiom) private var idiom
 
   var body: some View {
+    ScrollViewReader { proxy in inspector(proxy) }
+  }
+
+  private func inspector(_ proxy: ScrollViewProxy) -> some View {
     KitInspector(width: nil) {
       InspectorHeader(
         browser.title(for: record), meta: ["\(browser.noun.capitalized) in \(browser.ref.name)", "\(browser.fields.count) fields"],
         systemImage: browser.ref.symbol, hue: browser.engine.hue)
       if editing {
-        editor
+        editor(proxy)
       } else {
         KitSection("Fields", meta: "\(browser.fields.count) fields", systemImage: browser.ref.symbol, hue: browser.engine.hue) {
           ForEach(browser.fields) { field in
@@ -117,18 +122,31 @@ struct RecordInspector: View {
 
   // MARK: Editing
 
-  private var editor: some View {
+  private func editor(_ proxy: ScrollViewProxy) -> some View {
     Group {
       KitSection("Edit", meta: "\(browser.fields.count) fields", systemImage: "pencil", hue: .orange) {
         VStack(alignment: .leading, spacing: 10) {
           ForEach(browser.fields) { field in
-            FieldEditorRow(field: field, draft: binding(for: field), error: errors[field.name], locked: isLocked(field))
+            FieldEditorRow(field: field, draft: binding(for: field), error: errors[field.name], locked: isLocked(field)) {
+              reveal(field.name, proxy)
+            }
+            .id(field.name)
           }
         }
         .padding(6)
       }
       InspectorEditActions(cancel: { editing = false }, done: finishEditing)
       NoteLine("Key fields can't be changed. You'll review every change before it's saved.")
+    }
+  }
+
+  /// A field that takes focus on iPhone and iPad scrolls to the middle of what the keyboard leaves: the system's own
+  /// scroll stopped at the keyboard's edge, under the Cancel and Done bar there, so the value being typed was hidden.
+  private func reveal(_ name: String, _ proxy: ScrollViewProxy) {
+    guard idiom.isTouch else { return }
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(350))  // the keyboard's rise
+      withAnimation(.kit) { proxy.scrollTo(name, anchor: .center) }
     }
   }
 
@@ -302,6 +320,9 @@ struct FieldEditorRow: View {
   @Binding var draft: FieldDraft
   var error: String?
   var locked: Bool
+  /// When its text field or editor takes focus.
+  var onFocus: () -> Void = {}
+  @FocusState private var isFocused: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
@@ -334,16 +355,19 @@ struct FieldEditorRow: View {
             .kitFont(.mono)
             .frame(minHeight: 70, maxHeight: 200)
             .scrollContentBackground(.hidden)
+            .focused($isFocused)
             .padding(6)
             .kitSurface(.field)
             .disabled(draft.isNull)
         } else {
           TextField(field.name, text: $draft.text, prompt: Text(prompt))
+            .focused($isFocused)
             .kitField(status: error == nil ? .none : .error, mono: field.isMono, content: field.valueContent)
             .disabled(draft.isNull)
         }
       }
       .kitFieldError(error)
+      .onChange(of: isFocused) { _, focused in if focused { onFocus() } }
     }
   }
 
