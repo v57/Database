@@ -180,7 +180,9 @@ struct AddFilterView: View {
             }
           } else {
             FormRow(op == .inLastDays ? "Days" : "Value", systemImage: "character.cursor.ibeam", hue: .gray,
-              field: TextField(op == .inLastDays ? "Days" : "Value", text: $value, prompt: Text(placeholder)).onSubmit(add))
+              field: TextField(op == .inLastDays ? "Days" : "Value", text: $value, prompt: Text(placeholder))
+                .kitTextContent(op == .inLastDays ? .number : selectedField?.valueContent ?? .verbatim)
+                .onSubmit(add))
           }
         }
       }

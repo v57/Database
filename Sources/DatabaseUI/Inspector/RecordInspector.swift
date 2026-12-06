@@ -279,6 +279,7 @@ struct FieldEditorRow: View {
             .disabled(draft.isNull)
         } else if [.json, .document, .list].contains(field.category) || draft.text.count > 60 || draft.text.contains("\n") {
           TextEditor(text: $draft.text)
+            .kitTextContent(.verbatim)
             .kitFont(.mono)
             .frame(minHeight: 70, maxHeight: 200)
             .scrollContentBackground(.hidden)
@@ -287,7 +288,7 @@ struct FieldEditorRow: View {
             .disabled(draft.isNull)
         } else {
           TextField(field.name, text: $draft.text, prompt: Text(prompt))
-            .kitField(status: error == nil ? .none : .error, mono: field.isMono)
+            .kitField(status: error == nil ? .none : .error, mono: field.isMono, content: field.valueContent)
             .disabled(draft.isNull)
         }
       }
@@ -453,4 +454,9 @@ struct NewItemSheet: View {
   }
 }
 
-
+extension FieldInfo {
+  /// What a value of this field is typed as: numbers on the keyboard's numbers and punctuation (digits, a minus sign,
+  /// a decimal point), everything else exactly as typed. A value is data, never prose: the full keyboard capitalised
+  /// it, corrected it and offered words for an INTEGER.
+  var valueContent: KitFieldContent { category.isNumeric ? .number : .verbatim }
+}

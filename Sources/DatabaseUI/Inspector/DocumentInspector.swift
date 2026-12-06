@@ -213,6 +213,7 @@ private struct FieldEditor: View {
         Text("null").italic().foregroundStyle(.kitSecondary)
       } else if ["Object", "Array"].contains(row.type) || !documentFieldTypes.contains(row.type) || row.text.contains("\n") {
         TextEditor(text: $row.text)
+          .kitTextContent(.verbatim)
           .kitFont(.mono)
           .frame(minHeight: 60, maxHeight: 220)
           .scrollContentBackground(.hidden)
@@ -220,7 +221,9 @@ private struct FieldEditor: View {
           .kitSurface(.field)
       } else {
         TextField("Value", text: $row.text, prompt: Text(row.type == "Date" ? "2026-10-12T10:02:00Z" : ""))
-          .kitField(status: error == nil ? .none : .error, mono: row.type != "String")
+          .kitField(
+            status: error == nil ? .none : .error, mono: row.type != "String",
+            content: valueCategory(forBSONType: row.type).isNumeric ? .number : .verbatim)
       }
     }
     .kitFieldError(error)
