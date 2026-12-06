@@ -274,7 +274,7 @@ private struct IndexRow<Action: View>: View {
         }
         Text(keysText)
           .kitFont(.monoSmall)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.kitSecondary)
           .lineLimit(2)
       }
       Spacer(minLength: 0)
