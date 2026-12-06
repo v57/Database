@@ -13,17 +13,19 @@ struct QueryResultsView: View {
   }
 
   var body: some View {
-    VStack(spacing: 0) {
-      if shown.count > 1 {
-        KitSegmented(selection: $index, options: shown.indices.map { ("Result \($0 + 1)", $0) })
-          .padding(KitMetrics.gutter)
-      }
+    Group {
       if shown.indices.contains(index) {
         OutputView(output: shown[index])
       } else if let message = outputs.compactMap({ if case .message(let m) = $0 { m } else { nil } }).last {
         EmptyState(systemImage: "checkmark.circle", title: message)
       } else {
         EmptyState(systemImage: "tray", title: "No Results")
+      }
+    }
+    .kitEdgeBar(.top) {
+      if shown.count > 1 {
+        KitSegmented(selection: $index, options: shown.indices.map { ("Result \($0 + 1)", $0) })
+          .padding(KitMetrics.gutter)
       }
     }
     .onChange(of: outputs.count) { index = max(0, shown.count - 1) }

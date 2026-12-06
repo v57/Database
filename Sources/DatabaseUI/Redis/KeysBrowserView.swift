@@ -157,7 +157,18 @@ struct KeysBrowserView: View {
   private var keyCount: Int { browser.exactTotal ?? browser.page?.total ?? 0 }
 
   private var main: some View {
-    VStack(spacing: 0) {
+    Group {
+      if sizeClass == .compact {
+        // A phone has no room for the grid's columns or the inspector: a list whose rows push the key (D-010).
+        PhoneKeyList(browser: browser, model: model)
+      } else {
+        RedisKeyList(browser: browser, model: model, expanded: $expanded)
+          .padding(.horizontal, KitMetrics.gutter)
+      }
+    }
+    // The keys scroll on under the filters above and the status bar below, the window's ground fading behind them.
+    .kitEdgeBar(.top) {
+     VStack(spacing: 0) {
       HStack(spacing: KitMetrics.gutter) {
         RedisKeySearch(browser: browser)
         ScrollView(.horizontal, showsIndicators: false) {
@@ -177,13 +188,9 @@ struct KeysBrowserView: View {
       ForEach(browser.page?.notes ?? [], id: \.self) {
         Banner($0, systemImage: "info.circle", hue: .gray).padding([.horizontal, .bottom], KitMetrics.gutter)
       }
-      if sizeClass == .compact {
-        // A phone has no room for the grid's columns or the inspector: a list whose rows push the key (D-010).
-        PhoneKeyList(browser: browser, model: model)
-      } else {
-        RedisKeyList(browser: browser, model: model, expanded: $expanded)
-          .padding(.horizontal, KitMetrics.gutter)
-      }
+     }
+    }
+    .kitEdgeBar(.bottom) {
       StatusBar {
         if sizeClass != .compact { Text("Keys are grouped by the “:” in their names") }
         Text(browser.pageLabel)

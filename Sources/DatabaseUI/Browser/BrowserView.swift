@@ -76,22 +76,32 @@ struct BrowserView: View {
   }
 
   private var main: some View {
-    VStack(spacing: 0) {
+    Group {
       if browser.mode == .aggregate {
         PipelineView(pipeline: browser.pipeline, browser: browser)
       } else {
-        FilterBar(browser: browser)
-        if browser.showsQueryEditor {
-          QueryStrip(browser: browser)
-        }
-        notices
+        // The records scroll on under the filters above and the status bar below, the window's ground fading behind
+        // them.
         content
-        if !browser.pending.isEmpty {
-          changes
-            .padding([.horizontal, .top], KitMetrics.gutter)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
-        statusBar
+          .kitEdgeBar(.top) {
+            VStack(spacing: 0) {
+              FilterBar(browser: browser)
+              if browser.showsQueryEditor {
+                QueryStrip(browser: browser)
+              }
+              notices
+            }
+          }
+          .kitEdgeBar(.bottom) {
+            VStack(spacing: 0) {
+              if !browser.pending.isEmpty {
+                changes
+                  .padding([.horizontal, .top], KitMetrics.gutter)
+                  .transition(.move(edge: .bottom).combined(with: .opacity))
+              }
+              statusBar
+            }
+          }
       }
     }
     .animation(.kit, value: browser.pending.isEmpty)

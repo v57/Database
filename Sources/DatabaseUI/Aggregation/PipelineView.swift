@@ -250,21 +250,21 @@ struct StepLibrary: View {
       .padding(.horizontal, 12)
       .padding(.bottom, 12)
     }
-    .safeAreaInset(edge: .top, spacing: 10) {
+    // The steps scroll on under the search and the hint, the panel's ground fading behind them.
+    .kitEdgeBar(.top, ground: .secondary) {
       VStack(alignment: .leading, spacing: 10) {
         Text("Steps").kitFont(.title3)
         KitSearchField(text: $search, prompt: "Search \(StepKind.allCases.count) steps")
       }
-      .padding([.horizontal, .top], 12)
-      .background(.kitPanel)
+      .padding(.horizontal, 12)
+      .padding(.top, 12)
+      .padding(.bottom, 10)
     }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
+    .kitEdgeBar(.bottom, ground: .secondary) {
       Text("Click a step to add it after the selected one.")
         .kitFont(.caption)
         .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
         .padding(.horizontal, 12)
-        .background(.kitPanel)
-        .overlay(alignment: .top) { Rectangle().fill(.kitSeparator).frame(height: 0.5) }
     }
   }
 }

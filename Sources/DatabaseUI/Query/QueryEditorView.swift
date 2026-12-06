@@ -199,7 +199,7 @@ private struct QueryTabResults: View {
   let onExport: (ExportDocument) -> Void
 
   var body: some View {
-    VStack(spacing: 0) {
+    output.kitEdgeBar(.top) {
       // The status beside the tabs where it fits; on iPhone it goes on a line of its own under them (it wrapped a
       // word a line between the tabs and Export).
       ViewThatFits(in: .horizontal) {
@@ -220,7 +220,6 @@ private struct QueryTabResults: View {
       }
       .padding(.horizontal, KitMetrics.gutter)
       .padding(.vertical, 6)
-      output
     }
   }
 
