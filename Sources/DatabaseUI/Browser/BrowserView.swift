@@ -8,7 +8,6 @@ struct BrowserView: View {
   @Bindable var window: WindowModel
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.kitIdiom) private var idiom
-  @Environment(\.showToast) private var toast
   @State private var adding = false
   @State private var deleting: [Record] = []
 
@@ -27,7 +26,6 @@ struct BrowserView: View {
         "Delete \(browser.noun.count(deleting.count))?", isPresented: isDeleting,
         message: "You'll see the change before anything is deleted.", systemImage: "trash", confirm: "Add to Changes",
         action: stageDeletes)
-      .onChange(of: browser.toast) { _, message in showToast(message) }
       // Its own modifier, as the inspector is its own view: the selection read in this body built the whole pane again
       // (bar, filters, grid, status bar) on every click in the grid.
       .modifier(DeleteActionFocus(browser: browser, deleting: $deleting))
@@ -61,28 +59,17 @@ struct BrowserView: View {
     browser.showsReview = true
   }
 
-  /// "Saved 3 changes", with Undo, for a few seconds after saving.
-  private func showToast(_ message: String?) {
-    guard let message else { return }
-    let browser = browser
-    var undo: (@MainActor () -> Void)?
-    if browser.canUndo {
-      undo = { @MainActor in
-        Task { @MainActor in await browser.undo() }
-      }
-    }
-    toast(Toast(message, systemImage: "checkmark", duration: .seconds(8), undo: undo))
-    browser.toast = nil
-  }
-
   private var main: some View {
     Group {
       if browser.mode == .aggregate {
         PipelineView(pipeline: browser.pipeline, browser: browser)
+          .modifier(BrowserToasts(browser: browser) { undo })
       } else {
         // The records scroll on under the filters above and the status bar below, the window's ground fading behind
         // them.
         content
+          // Inside the bars: a toast sits above the status bar instead of over it.
+          .modifier(BrowserToasts(browser: browser) { undo })
           .kitEdgeBar(.top) {
             VStack(spacing: 0) {
               FilterBar(browser: browser)
@@ -106,6 +93,15 @@ struct BrowserView: View {
     }
     .animation(.kit, value: browser.pending.isEmpty)
     .kitPane(.content)
+  }
+
+  /// Undo for the "Saved" toast, while there is something to undo.
+  private var undo: (@MainActor () -> Void)? {
+    guard browser.canUndo else { return nil }
+    let browser = browser
+    return { @MainActor in
+      Task { @MainActor in await browser.undo() }
+    }
   }
 
   private var showsInspector: Bool {
@@ -518,3 +514,35 @@ extension FocusedValues {
   @Entry var deleteAction: (() -> Void)?
 }
 
+/// Shows a browser's toasts ("Saved 3 changes to orders", with Undo) over its records, in a host of their own inside the
+/// bars around them. The scene's host put them at the window's bottom edge, over the status bar (and on iPhone over the
+/// home list's bottom bar once you went back), as the kit's host doesn't know about the bars below it; this one goes
+/// away with the table.
+struct BrowserToasts: ViewModifier {
+  let browser: BrowserModel
+  /// Asked when a toast is shown: Undo, if there is anything to undo then.
+  let undo: @MainActor () -> (@MainActor () -> Void)?
+
+  func body(content: Content) -> some View {
+    content
+      .background { Trigger(browser: browser, undo: undo) }
+      .kitToasts()
+  }
+
+  /// Reads `showToast` below the host above.
+  private struct Trigger: View {
+    let browser: BrowserModel
+    let undo: @MainActor () -> (@MainActor () -> Void)?
+    @Environment(\.showToast) private var toast
+
+    var body: some View {
+      Color.clear
+        .accessibilityHidden(true)
+        .onChange(of: browser.toast) { _, message in
+          guard let message else { return }
+          toast(Toast(message, systemImage: "checkmark", duration: .seconds(6), undo: undo()))
+          browser.toast = nil
+        }
+    }
+  }
+}

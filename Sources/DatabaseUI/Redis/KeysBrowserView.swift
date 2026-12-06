@@ -108,7 +108,6 @@ struct KeysBrowserView: View {
   @State private var expanded: Set<String> = []
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.kitIdiom) private var idiom
-  @Environment(\.showToast) private var toast
 
   static let types: [(String, String?)] = [
     ("All", nil), ("String", "string"), ("Hash", "hash"), ("List", "list"), ("Set", "set"), ("Sorted Set", "zset"),
@@ -129,7 +128,6 @@ struct KeysBrowserView: View {
       .kitSheet(isPresented: isConfirming) {
         if let model { RedisConfirmSheet(model: model).componentKit(accent: .databaseAccent) }
       }
-      .onChange(of: browser.toast) { _, message in showToast(message) }
       .onAppear {
         if model == nil { model = RedisKeyModel(browser: browser) }
       }
@@ -166,6 +164,8 @@ struct KeysBrowserView: View {
           .padding(.horizontal, KitMetrics.gutter)
       }
     }
+    // Inside the bars: a toast sits above the status bar instead of over it.
+    .modifier(BrowserToasts(browser: browser) { undo })
     // The keys scroll on under the filters above and the status bar below, the window's ground fading behind them.
     .kitEdgeBar(.top) {
      VStack(spacing: 0) {
@@ -249,17 +249,12 @@ struct KeysBrowserView: View {
     Binding(get: { model?.confirming.isEmpty == false }, set: { if !$0 { model?.confirming = [] } })
   }
 
-  private func showToast(_ message: String?) {
-    guard let message else { return }
-    let model = model
-    var undo: (@MainActor () -> Void)?
-    if model?.canUndo == true {
-      undo = { @MainActor in
-        Task { @MainActor in await model?.undoLast() }
-      }
+  /// Undo for the "Saved" toast, while there is something to undo.
+  private var undo: (@MainActor () -> Void)? {
+    guard let model, model.canUndo else { return nil }
+    return { @MainActor in
+      Task { @MainActor in await model.undoLast() }
     }
-    toast(Toast(message, systemImage: "checkmark", duration: .seconds(8), undo: undo))
-    browser.toast = nil
   }
 }
 
