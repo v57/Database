@@ -31,11 +31,7 @@ struct DocumentInspector: View {
         systemImage: browser.ref.symbol, hue: browser.engine.hue)
       if editing {
         editor
-        ActionBar {
-          Button("Cancel") { editing = false }
-          Button("Done", action: finishEditing)
-            .keyboardShortcut(.defaultAction)
-        }
+        InspectorEditActions(cancel: { editing = false }, done: finishEditing)
       } else {
         KitSection("Fields", meta: "\(document.count) fields", systemImage: browser.ref.symbol, hue: browser.engine.hue) {
           KitOutline(BSONNode.fields(of: document), children: \.children) { node in
@@ -55,6 +51,7 @@ struct DocumentInspector: View {
         NoteLine("_id can't be changed. Every other field is editable, and you see the change before it's saved.")
       }
     }
+    .inspectorEditBar(isEditing: editing, cancel: { editing = false }, done: finishEditing)
     .task(id: record.id) { editing = false }
     .onChange(of: browser.editRequest) { _, id in
       if id == record.id, browser.isEditable { startEditing() }

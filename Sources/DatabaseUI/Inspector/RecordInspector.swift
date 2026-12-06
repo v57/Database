@@ -32,6 +32,7 @@ struct RecordInspector: View {
         note
       }
     }
+    .inspectorEditBar(isEditing: editing, cancel: { editing = false }, done: finishEditing)
     .task(id: record.id) {
       editing = false
       await loadRelations()
@@ -126,11 +127,7 @@ struct RecordInspector: View {
         }
         .padding(6)
       }
-      ActionBar {
-        Button("Cancel") { editing = false }
-        Button("Done") { finishEditing() }
-          .keyboardShortcut(.defaultAction)
-      }
+      InspectorEditActions(cancel: { editing = false }, done: finishEditing)
       NoteLine("Key fields can't be changed. You'll review every change before it's saved.")
     }
   }
@@ -171,6 +168,60 @@ struct RecordInspector: View {
       browser.stage(RecordEdit(ref: browser.ref, key: record.key, kind: .update(changes), title: browser.title(for: record)))
     }
     editing = false
+  }
+}
+
+/// Cancel and Done of an item being edited in the inspector, on the Mac the edit's last line. On iPhone and iPad
+/// they're pinned under the inspector's scrolling fields instead (`inspectorEditBar`), as a kit sheet's footer is:
+/// at the end of the fields they went under the software keyboard while a field had focus, and only its Return key
+/// got out of the editor.
+struct InspectorEditActions: View {
+  let cancel: () -> Void
+  let done: () -> Void
+  @Environment(\.kitIdiom) private var idiom
+
+  var body: some View {
+    if !idiom.isTouch {
+      ActionBar {
+        Button("Cancel", action: cancel)
+        Button("Done", action: done)
+          .keyboardShortcut(.defaultAction)
+      }
+    }
+  }
+}
+
+extension View {
+  /// On iPhone and iPad, while `isEditing`, Cancel and Done in a bar at the inspector's bottom edge: the fields scroll
+  /// on under it and it rises with the keyboard, as a kit sheet's footer does (`KitSheet`, `kitSheetFooter`).
+  func inspectorEditBar(isEditing: Bool, cancel: @escaping () -> Void, done: @escaping () -> Void) -> some View {
+    modifier(InspectorEditBar(isEditing: isEditing, cancel: cancel, done: done))
+  }
+}
+
+private struct InspectorEditBar: ViewModifier {
+  let isEditing: Bool
+  let cancel: () -> Void
+  let done: () -> Void
+  @Environment(\.kitIdiom) private var idiom
+
+  func body(content: Content) -> some View {
+    content.kitEdgeBar(.bottom, ground: .secondary) {
+      if isEditing && idiom.isTouch {
+        KitSheetFooterRow {
+          Spacer()
+          Button("Cancel", action: cancel)
+            .buttonStyle(.kit)
+            .keyboardShortcut(.cancelAction)
+          Button("Done", action: done)
+            .buttonStyle(.kitPrimary)
+            .keyboardShortcut(.defaultAction)
+        }
+        .padding(6)
+        .kitSurface(.card)
+        .padding(KitMetrics.gutter)
+      }
+    }
   }
 }
 
