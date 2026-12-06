@@ -97,6 +97,19 @@ final class BrowserModel {
   // MARK: Loading
 
   func load() async {
+    // A table opened before its connection (a Recent row after launch, a link) opens the connection first: without a
+    // session the load did nothing and the page waited for one forever. One that doesn't open says why.
+    if session == nil {
+      await connection.connect()
+      guard session != nil else {
+        if case .failed(let message) = connection.status {
+          errorMessage = message
+        } else {
+          errorMessage = String(localized: "\(connection.profile.displayName) isn't open.")
+        }
+        return
+      }
+    }
     guard let session else { return }
     Activity.begin()
     defer { Activity.end() }
