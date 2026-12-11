@@ -301,9 +301,12 @@ public final class DatabaseModel {
   public func sshPassword(for id: UUID) -> String? { hostID(for: id).flatMap { secrets.hostPassword(for: $0) } }
 
   public func credentials(for profile: ConnectionProfile, password: String? = nil, sshPassword: String? = nil) -> Credentials {
-    // A key login with no imported key uses this device's Secure Enclave key, the one every v57 app shares.
+    // A key login with no imported key uses this device's Secure Enclave key, the one every v57 app shares. Only a
+    // connection that goes through SSH asks for it (`Connector.connect`'s condition): a file or a direct connection
+    // whose unused SSH settings say "key" mustn't read, or make, the device's key in the keychain.
+    let usesSSH = profile.ssh.enabled && !profile.engine.isFileBased
     let key: SSHKey? =
-      profile.ssh.auth == .key
+      usesSSH && profile.ssh.auth == .key
       ? (profile.ssh.keyID.flatMap { keys.key($0) } ?? (try? SharedConnections.deviceKey())) : nil
     // The first connection to a server: the user decides, before the key or password goes anywhere. A yes pins the key.
     let host = SharedConnections.host(for: profile.ssh, among: vault.hosts)
