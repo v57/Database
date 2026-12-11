@@ -60,7 +60,11 @@ public struct ReadOnlyError: Error, LocalizedError {
   public init(_ reason: String? = nil) { self.reason = reason }
   public var errorDescription: String? {
     var text = "This connection is read only."
-    if let reason { text += " " + reason }
+    if let reason {
+      // The engine's message ends without a full stop ("attempt to write a readonly database").
+      let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+      text += " " + trimmed + (trimmed.hasSuffix(".") ? "" : ".")
+    }
     return text + " Turn off Read only in the connection's settings to make changes."
   }
 }
