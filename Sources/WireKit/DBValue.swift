@@ -33,6 +33,14 @@ public indirect enum DBValue: Sendable, Hashable {
     }
   }
 
+  /// How the value reads in a grid: `displayText`, but a double rounded to 15 significant digits, as sqlite3 and psql
+  /// print it, so a sum of prices reads 243.91 rather than 243.91000000000003. Copying, exporting and editing keep
+  /// `displayText`'s exact value.
+  public var cellText: String {
+    if case .double(let d) = self, d.isFinite { return Self.format(Double(String(format: "%.15g", d)) ?? d) }
+    return displayText
+  }
+
   /// Like `displayText`, but strings inside collections are quoted.
   public var literalText: String {
     switch self {

@@ -23,7 +23,7 @@ public enum CellValue: Hashable, Sendable {
   public var displayText: String {
     switch self {
     case .db(let v):
-      let text = v.displayText
+      let text = v.cellText
       return text.count > 300 ? String(text.prefix(300)) + "…" : text.replacingOccurrences(of: "\n", with: " ")
     case .bson(let b): return Self.shortText(b)
     case .unset: return "(removed)"
@@ -83,7 +83,7 @@ public enum CellValue: Hashable, Sendable {
     case .array(let a): return a.isEmpty ? "[]" : "[" + String(localized: "\(a.count) items") + "]"
     case .objectId(let id): return id.hex
     case .datetime(let ms): return CellValue.dateFormatter.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
-    case .double(let d): return d == d.rounded() && abs(d) < 1e15 ? String(format: "%.1f", d) : String(d)
+    case .double(let d): return DBValue.double(d).cellText
     case .int32(let i): return String(i)
     case .int64(let i): return String(i)
     case .decimal128(let d): return d.description
