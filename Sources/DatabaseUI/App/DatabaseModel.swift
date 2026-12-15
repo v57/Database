@@ -93,7 +93,8 @@ public final class DatabaseModel {
       // Development runs can point at a scratch folder and keep secrets in a file there,
       // so testing never touches the real connections or the Keychain.
       if let path = LaunchOptions.value("--data-dir") {
-        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        // "~/…" is the app's own container on iPhone and iPad, whose path isn't known before the launch.
+        let folder = URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
         let secrets = FileSecretStore(url: folder.appendingPathComponent("secrets-dev.json"))
         return DatabaseModel(folder: folder, secrets: secrets, vault: scratchVault(in: folder, secrets: secrets))
       }
@@ -192,7 +193,8 @@ public final class DatabaseModel {
         guard let url = profilesURL, let data = try? Data(contentsOf: url),
           let seeded = try? JSONDecoder().decode([ConnectionProfile].self, from: data)
         else { return }
-        for profile in seeded where !profiles.contains(where: { $0.id == profile.id }) {
+        for var profile in seeded where !profiles.contains(where: { $0.id == profile.id }) {
+          profile.filePath = (profile.filePath as NSString).expandingTildeInPath
           save(profile, password: secrets.databasePassword(for: profile.id), sshPassword: secrets.sshPassword(for: profile.id))
         }
         return
