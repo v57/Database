@@ -197,13 +197,13 @@ private final class SharedSocket: @unchecked Sendable {
     if last { Darwin.close(fd) }
   }
 }
-#elseif os(Windows) || os(Linux)
+#elseif os(Windows) || os(Linux) || os(Android)
 import Foundation
 import Network
 
 extension WireConnection {
   /// TLS over a stream it didn't open, like an SSH channel: the Network stand-in's `TLSSession` (SChannel on
-  /// Windows, OpenSSL on Linux) runs over the stream itself.
+  /// Windows, OpenSSL on Linux, SSLEngine on Android) runs over the stream itself.
   public static func connect(
     over stream: any WireStream, serverName: String, tls: TLSSettings, timeout: TimeInterval = 15
   ) async throws -> WireConnection {

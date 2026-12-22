@@ -69,7 +69,7 @@ struct SSHHostSheet: View {
           } else {
             VStack(alignment: .leading, spacing: 6) {
               SecureField("Password", text: $password).kitField()
-              Toggle("Save password in the Keychain", isOn: $host.savePassword)
+              Toggle(PasswordWording.savePassword, isOn: $host.savePassword)
                 .toggleStyle(.kitCheckbox)
                 .padding(.horizontal, 4)
             }
@@ -104,7 +104,7 @@ struct SSHHostSheet: View {
 
   private var serverField: some View {
     TextField("Server", text: $host.hostname, prompt: Text("bastion.example.com"))
-      #if os(iOS)
+      #if os(iOS) || os(Android)
         .textInputAutocapitalization(.never)
         .keyboardType(.URL)
       #endif
@@ -112,7 +112,7 @@ struct SSHHostSheet: View {
 
   private var userField: some View {
     TextField("User", text: $host.user, prompt: Text("root"))
-      #if os(iOS)
+      #if os(iOS) || os(Android)
         .textInputAutocapitalization(.never)
       #endif
   }

@@ -51,11 +51,11 @@ public struct WireDialer: Sendable {
     WireDialer(isTunnel: true) { host, port, tls, timeout in
       let stream = try await open(host, port, timeout)
       guard tls.enabled else { return WireConnection(stream: stream) }
-      #if canImport(Darwin) || os(Windows) || os(Linux)
+      #if canImport(Darwin) || os(Windows) || os(Linux) || os(Android)
         return try await WireConnection.connect(over: stream, serverName: host, tls: tls, timeout: timeout)
       #else
         // StreamTLS has no TLS engine here yet (Network.framework on Apple platforms, SChannel on Windows, OpenSSL
-        // on Linux).
+        // on Linux, SSLEngine on Android).
         stream.close()
         throw WireError.unsupported("TLS over an SSH channel isn't available on this system yet")
       #endif

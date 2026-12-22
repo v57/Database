@@ -89,7 +89,7 @@ struct SSHKeysView: View {
   @State private var lockedKey: LockedKeyFile?
 
   var body: some View {
-    FormCard(footer: "Keys are stored in your Keychain. Give the public key to the SSH server's administrator, or add it to ~/.ssh/authorized_keys yourself.") {
+    FormCard(footer: PasswordWording.keysFooter) {
       ForEach(app.keys.keys) { key in
         FormRow("\(key.name)", help: "\(key.kind.label) · \(key.fingerprint)", systemImage: "key", hue: .brown) {
           HStack(spacing: 2) {

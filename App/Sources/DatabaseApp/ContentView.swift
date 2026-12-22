@@ -64,8 +64,8 @@ private struct WindowContent: View {
   @State private var compactColumn = NavigationSplitViewColumn.sidebar
   /// What a dropped folder holds that the vault doesn't have: its databases, and its projects for the other apps.
   @State private var importOffer: VaultImportOffer?
-  #if os(iOS)
-    /// Settings, which iPhone and iPad have no window for (D-021): until Done or something is picked, alone in the
+  #if os(iOS) || os(Android)
+    /// Settings, which iPhone, iPad and Android have no window for (D-021): until Done or something is picked, alone in the
     /// detail on iPad (its own pane list beside the sidebar doesn't fit portrait), over the split view on iPhone.
     @State private var showsSettings = false
     @State private var columnsBeforeSettings = NavigationSplitViewVisibility.all
@@ -78,7 +78,7 @@ private struct WindowContent: View {
         .toolbar(removing: .sidebarToggle)
         .kitSidebarColumn()
     } detail: {
-      #if os(iOS)
+      #if os(iOS) || os(Android)
         if showsSettings && idiom != .phone {
           NavigationStack {
             SettingsView {
@@ -98,7 +98,7 @@ private struct WindowContent: View {
           .kitSidebarToggle(columnVisibility: $columnVisibility)
       #endif
     }
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       // iPhone: Settings slides in over the split view with a stack of its own. Pushed in the collapsed split view's
       // detail, a pane's Back made the split view report the sidebar column, which closed Settings underneath it, so
       // Done then changed nothing and did nothing (D-024).
@@ -166,7 +166,7 @@ private struct WindowContent: View {
 
 extension WindowContent {
   private var sidebar: SidebarView {
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       SidebarView(window: window, columnVisibility: $columnVisibility) { withAnimation(.kit) { showsSettings = true } }
     #else
       SidebarView(window: window, columnVisibility: $columnVisibility)

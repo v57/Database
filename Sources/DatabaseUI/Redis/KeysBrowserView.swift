@@ -385,7 +385,7 @@ private struct PhoneKeyList: View {
       if let model {
         RedisValueView(model: model)
           .navigationTitle(model.key ?? "")
-          #if os(iOS)
+          #if os(iOS) || os(Android)
             .navigationBarTitleDisplayMode(.inline)
           #endif
       }

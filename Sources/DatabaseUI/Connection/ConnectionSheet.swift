@@ -288,25 +288,9 @@ struct ConnectionSheet: View {
       .disabled(isInUse(host))
   }
 
-  private static var thisDevice: LocalizedStringKey {
-    #if os(macOS)
-      "This Mac"
-    #elseif os(Windows)
-      "This PC"
-    #elseif os(Linux)
-      "This Computer"
-    #else
-      UIDevice.current.userInterfaceIdiom == .pad ? "This iPad" : "This iPhone"
-    #endif
-  }
+  private static var thisDevice: LocalizedStringKey { "This \(KitDevice.name)" }
 
-  private static var thisDeviceSymbol: String {
-    #if os(macOS) || os(Windows) || os(Linux)
-      "laptopcomputer"
-    #else
-      UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
-    #endif
-  }
+  private static var thisDeviceSymbol: String { KitDevice.systemImage }
 
   /// "root@bastion.example.com", with the port when it isn't 22.
   private func address(of host: VaultHost) -> String {
@@ -444,7 +428,7 @@ struct ConnectionSheet: View {
 
   private var hostField: some View {
     TextField("Host", text: $profile.host, prompt: Text("db.example.com"))
-      #if os(iOS)
+      #if os(iOS) || os(Android)
         .textInputAutocapitalization(.never)
         .keyboardType(.URL)
       #endif
@@ -452,7 +436,7 @@ struct ConnectionSheet: View {
 
   private var userField: some View {
     TextField("User", text: $profile.user, prompt: Text(profile.engine == .redis || profile.engine == .mongodb ? "optional" : ""))
-      #if os(iOS)
+      #if os(iOS) || os(Android)
         .textInputAutocapitalization(.never)
       #endif
   }
@@ -481,8 +465,8 @@ struct ConnectionSheet: View {
       FormRow(
         "Password", systemImage: "key", hue: .gray,
         field: SecureField("Password", text: $password, prompt: Text(profile.user.isEmpty ? "Password" : "Password for \(profile.user)")))
-      FormRow("Save password in the Keychain", systemImage: "lock", hue: .gray) {
-        Toggle("Save password in the Keychain", isOn: $profile.savePassword).toggleStyle(.kitSwitch).kitLabelsHidden()
+      FormRow(PasswordWording.savePassword, systemImage: "lock", hue: .gray) {
+        Toggle(PasswordWording.savePassword, isOn: $profile.savePassword).toggleStyle(.kitSwitch).kitLabelsHidden()
       }
     }
   }

@@ -312,7 +312,7 @@ struct HighlightedCode: View {
     }
   }
 #else
-  /// A plain monospaced editor where neither AppKit nor UIKit is around (Windows, Linux); ⌘↩ runs.
+  /// A plain monospaced editor where neither AppKit nor UIKit is around (Windows, Linux, Android); ⌘↩ runs.
   struct CodeEditor: View {
     @Binding var text: String
     var language: String
@@ -323,6 +323,8 @@ struct HighlightedCode: View {
     var body: some View {
       TextEditor(text: $text)
         .kitFont(.mono)
+        .kitTextContent(.verbatim)
+        .padding(8)
         .disabled(!isEditable)
         .onKeyPress(.return, phases: .down) { press in
           guard press.modifiers.contains(.command), let onRun else { return .ignored }

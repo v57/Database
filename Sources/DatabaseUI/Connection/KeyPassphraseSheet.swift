@@ -22,7 +22,7 @@ struct KeyPassphraseSheet: View {
   var body: some View {
     KitSheet(
       title: "Enter the Key's Passphrase",
-      meta: "\(file.fileName) is protected by a passphrase. Once it's open, the key is kept in your Keychain without the passphrase, so you won't be asked again.",
+      meta: PasswordWording.passphrase(for: file.fileName),
       systemImage: "key", hue: .brown, status: isOpening ? .working : .idle, width: 440
     ) {
       VStack(alignment: .leading, spacing: 8) {

@@ -423,7 +423,7 @@ struct RecordDetailScreen: View {
       }
     }
     .navigationTitle(browser.title(for: record))
-    #if os(iOS)
+    #if os(iOS) || os(Android)
       .navigationBarTitleDisplayMode(.inline)
     #endif
     .kitConfirmation(

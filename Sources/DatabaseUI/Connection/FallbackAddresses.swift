@@ -105,7 +105,7 @@ struct FallbackAddressRows: View {
   }
 
   private func addressField(_ text: Binding<String>) -> some View {
-    #if os(iOS)
+    #if os(iOS) || os(Android)
     TextField("studio.local", text: text).textContentType(.URL).textInputAutocapitalization(.never)
       .autocorrectionDisabled()
     #else
