@@ -94,7 +94,7 @@ let package = Package(
   ]
 )
 
-#if os(Windows) || os(Linux)
+#if os(Windows) || os(Linux) || V57_ANDROID
 // Off Apple platforms CryptoKit, Network, SQLite3 and os are v57/SwiftUI's stand-ins, RSA is swift-crypto's
 // _CryptoExtras (Security.framework's on Apple platforms), and ../SSH builds libssh2 from source in place of the
 // prebuilt xcframework.
