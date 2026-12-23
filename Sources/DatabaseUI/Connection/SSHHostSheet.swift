@@ -119,7 +119,7 @@ struct SSHHostSheet: View {
 
   private var keyPicker: some View {
     FormCard {
-      FormRow("Key", help: keyID == nil ? "In this device's Secure Enclave" : nil, systemImage: "key", hue: .brown) {
+      FormRow("Key", help: keyID == nil ? "In this device’s \(VaultIdentity.holder)" : nil, systemImage: "key", hue: .brown) {
         HStack(spacing: 6) {
           KitPicker(
             "Key", selection: $keyID,
