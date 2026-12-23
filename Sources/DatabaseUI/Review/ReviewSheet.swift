@@ -6,6 +6,7 @@ import SwiftUI
 struct ReviewSheet: View {
   @Bindable var browser: BrowserModel
   @Environment(\.kitDismiss) private var dismiss
+  @Environment(\.kitIdiom) private var idiom
   @State private var showsStatements = true
   @State private var saving = false
 
@@ -34,7 +35,12 @@ struct ReviewSheet: View {
           }
           statements
           if browser.engine.family != .document || browser.pending.count == 1 {
-            NoteLine("After saving you can undo with Undo in the confirmation, or Edit › Undo Last Save.", systemImage: "arrow.uturn.backward")
+            // A phone or tablet has no Edit menu.
+            NoteLine(
+              idiom.isTouch
+                ? "After saving you can undo with Undo in the confirmation."
+                : "After saving you can undo with Undo in the confirmation, or Edit › Undo Last Save.",
+              systemImage: "arrow.uturn.backward")
           } else {
             NoteLine("MongoDB without a replica set saves documents one at a time; if one fails, the ones before it stay saved and can be undone.")
           }
