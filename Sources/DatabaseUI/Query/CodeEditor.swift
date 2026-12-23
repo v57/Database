@@ -312,16 +312,25 @@ struct HighlightedCode: View {
     }
   }
 #else
-  /// A plain monospaced editor where neither AppKit nor UIKit is around (Windows, Linux, Android); ⌘↩ runs.
+  /// A monospaced editor in the syntax's colors where neither AppKit nor UIKit is around (Windows, Linux, Android; no
+  /// colors on Windows yet); ⌘↩ runs.
   struct CodeEditor: View {
     @Binding var text: String
     var language: String
     var completions: [Completion]
     var isEditable = true
     var onRun: (() -> Void)?
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
       TextEditor(text: $text)
+        .textEditorHighlighting([language, colorScheme == .dark ? "dark" : "light"]) { [language, isDark = colorScheme == .dark] text in
+          SyntaxColoring.tokens(text, language: language).map { token in
+            let hex = SyntaxColoring.hex(token.kind, isDark: isDark)
+            let color = Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+            return TextEditorRun(range: token.range.location..<(token.range.location + token.range.length), color: color)
+          }
+        }
         .kitFont(.mono)
         .kitTextContent(.verbatim)
         .padding(8)
