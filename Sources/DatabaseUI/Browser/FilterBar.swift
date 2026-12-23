@@ -6,13 +6,17 @@ import SwiftUI
 struct FilterBar: View {
   @Bindable var browser: BrowserModel
   @Environment(\.horizontalSizeClass) private var sizeClass
+  @Environment(\.kitIdiom) private var idiom
+  /// Narrower than the search, Add Filter and a named sort take side by side (a tablet's column between the sidebar
+  /// and the inspector): the bar spilled out of the column and left no room for Add Filter.
+  @State private var isNarrow = false
   @State private var addingFilter = false
   @State private var searchText = ""
 
   var body: some View {
     Group {
-      if sizeClass == .compact {
-        // A phone's bar is two rows: the search alone across the first, so its scope, prompt, text, count and live
+      if sizeClass == .compact || isNarrow {
+        // A phone's bar, or a narrow column's, is two rows: the search alone across the first, so its scope, prompt, text, count and live
         // icon all fit (sharing a row with the filters, sort and fields it got under 50pt and its content spilled
         // out past the screen's leading edge), and the filters, sort and fields under it.
         VStack(spacing: KitMetrics.gutter) {
@@ -20,7 +24,7 @@ struct FilterBar: View {
             search.frame(maxWidth: .infinity)
           }
           HStack(spacing: KitMetrics.gutter) {
-            filters
+            filters.frame(maxWidth: .infinity)
             menus
           }
         }
@@ -38,6 +42,8 @@ struct FilterBar: View {
     }
     .padding(.horizontal, KitMetrics.gutter)
     .padding(.vertical, 6)
+    .frame(maxWidth: .infinity)
+    .onGeometryChange(for: Bool.self) { [narrow = idiom.isTouch ? 620.0 : 540] in $0.size.width < narrow } action: { isNarrow = $0 }
     .onAppear { searchText = browser.request.search }
   }
 
